@@ -2,6 +2,13 @@
 
 All notable changes to the SwipeFlow TypeScript API Client will be documented in this file.
 
+## [Unreleased]
+
+### Security
+- Path parameters are encoded as single path segments, and `.`, `..` and empty values are refused. An id such as
+  `../projects/<id>` could previously send the request to a different endpoint. `ENCODE_PATH` still overrides this.
+- Requires axios 1.23 or later, which fixes published advisories.
+
 ## [0.9.0] - 2026-10-24
 
 ### Changed (breaking)

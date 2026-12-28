@@ -31,4 +31,38 @@ function patchGeneratedIndex() {
   console.log('✅ Added ApiRequestOptions export to generated index.ts');
 }
 
+/**
+ * Path parameters stay inside their own segment. The generated default, `encodeURI`, leaves `/`, `?`
+ * and `#` alone and HTTP clients collapse `..`, so deleting the media `../projects/<id>` would
+ * delete a project.
+ */
+function patchPathEncoder() {
+  const requestPath = path.join(__dirname, '../src/generated/core/request.ts');
+  const original = 'const encoder = config.ENCODE_PATH || encodeURI;';
+  const patched = 'const encoder = config.ENCODE_PATH || encodePathSegment;';
+
+  let content = fs.readFileSync(requestPath, 'utf8');
+  if (content.includes(patched)) return;
+  if (!content.includes(original)) {
+    throw new Error('request.ts changed: the path encoder could not be patched');
+  }
+
+  content = content
+    .replace(original, patched)
+    .replace(
+      'const getUrl = ',
+      `const encodePathSegment = (value: string): string => {
+    if (value === '' || value === '.' || value === '..') {
+        throw new Error(\`Invalid path parameter: "\${value}"\`);
+    }
+    return encodeURIComponent(value);
+};
+
+const getUrl = `
+    );
+  fs.writeFileSync(requestPath, content);
+  console.log('✅ Path parameters are encoded as single segments');
+}
+
 patchGeneratedIndex();
+patchPathEncoder();

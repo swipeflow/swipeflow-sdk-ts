@@ -89,8 +89,15 @@ export const getQueryString = (params: Record<string, any>): string => {
     return '';
 };
 
+const encodePathSegment = (value: string): string => {
+    if (value === '' || value === '.' || value === '..') {
+        throw new Error(`Invalid path parameter: "${value}"`);
+    }
+    return encodeURIComponent(value);
+};
+
 const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
-    const encoder = config.ENCODE_PATH || encodeURI;
+    const encoder = config.ENCODE_PATH || encodePathSegment;
 
     const path = options.url
         .replace('{api-version}', config.VERSION)
